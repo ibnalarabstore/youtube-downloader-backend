@@ -1,13 +1,14 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 import yt_dlp
+import os
 
 app = Flask(__name__)
 CORS(app)  # يسمح لموقعك على GitHub Pages بالاتصال بهذا الخادم
 
 @app.route('/')
 def home():
-    return jsonify({"status": "API is running"})
+    return jsonify({"status": "API is running", "version": "1.1"})
 
 @app.route('/api/info', methods=['POST'])
 def get_info():
@@ -17,15 +18,26 @@ def get_info():
     if not url:
         return jsonify({"error": "الرجاء إدخال رابط"}), 400
 
+    # إعدادات متقدمة لـ yt-dlp لتجاوز حماية يوتيوب
     ydl_opts = {
         'quiet': True,
         'no_warnings': True,
         'format': 'best',
+        'nocheckcertificate': True,
+        'extractor_args': {
+            'youtube': {
+                'player_client': ['android', 'web', 'ios'], # محاولة عدة عملاء
+                'skip': ['hls', 'dash'] # تخطي بعض الصيغ المعقدة لتسريع الاستخراج
+            }
+        },
+        'force_ipv4': True,
     }
+
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=False)
             formats = []
+            
             for f in info.get('formats', []):
                 if f.get('url') and f.get('ext') == 'mp4' and f.get('vcodec') != 'none':
                     formats.append({
@@ -34,6 +46,7 @@ def get_info():
                         'url': f.get('url'),
                         'filesize': f.get('filesize'),
                     })
+            
             # إزالة التكرار حسب الجودة
             seen = set()
             unique_formats = []
@@ -47,10 +60,12 @@ def get_info():
                 'thumbnail': info.get('thumbnail'),
                 'duration': info.get('duration'),
                 'uploader': info.get('uploader'),
-                'formats': unique_formats[:8]  # أول 8 جودات فقط
+                'formats': unique_formats[:10]  # أول 10 جودات فقط
             })
     except Exception as e:
         return jsonify({"error": f"فشل التحليل: {str(e)}"}), 500
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=10000)
+    # Render يحدد المنفذ تلقائياً عبر متغير البيئة PORT
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host='0.0.0.0', port=port)
