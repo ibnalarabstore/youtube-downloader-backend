@@ -27,7 +27,7 @@ def get_info():
         'js_runtimes': {'deno': {}},
         'extractor_args': {
             'youtube': {
-                'player_client': ['android', 'web', 'ios'], # محاولة عدة عملاء
+                'player_client': ['tv', 'mweb', 'web_safari'], # محاولة عدة عملاء
                 'skip': ['hls', 'dash'] # تخطي بعض الصيغ المعقدة لتسريع الاستخراج
             }
         },
