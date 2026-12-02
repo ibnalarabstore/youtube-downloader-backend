@@ -24,6 +24,7 @@ def get_info():
         'no_warnings': True,
         'format': 'best',
         'nocheckcertificate': True,
+        'js_runtimes': ['deno'],
         'extractor_args': {
             'youtube': {
                 'player_client': ['android', 'web', 'ios'], # محاولة عدة عملاء
